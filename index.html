@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Расписание" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Расписание пар</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --border: rgba(148, 163, 184, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .day-title {
+      margin: 0;
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    .week-meta {
+      font-size: 0.88rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .row {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .start-time {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 52px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .subject {
+      font-size: 0.98rem;
+      font-weight: 600;
+    }
+
+    .sub {
+      margin-top: 2px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .empty {
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 24px 16px;
+      text-align: center;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top">
+      <h1 id="dayTitle" class="day-title">День</h1>
+      <span id="weekMeta" class="week-meta"></span>
+    </div>
+    <div id="list" class="list"></div>
+  </div>
+
+  <script>
+    const SEMESTER_START = "2026-12-08";
+    const DAY_NAMES = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"];
+
+    const schedule = {
+      odd: {
+        0: [
+          { start: "08:00", subject: "Видеосъёмка и видеомонтаж (лаб)", room: "ауд. 118" },
+          { start: "09:45", subject: "Философия (лек)", room: "ауд. 130" },
+          { start: "11:30", subject: "Философия (пр)", room: "ауд. 129" },
+          { start: "13:25", subject: "Элективные дисциплины по ФК и спорту", room: "" },
+          { start: "15:10", subject: "Курс по выбору: Визуализация проекта", room: "ауд. 119" }
+        ],
+        1: [
+          { start: "09:45", subject: "Иностранный язык (пр)", room: "ауд. 108" },
+          { start: "11:30", subject: "Экономика и финансовая грамотность (пр)", room: "ауд. ЭКОНОМ 106.6 (корпус 5)" },
+          { start: "13:25", subject: "История искусства (лек)", room: "ауд. 110" },
+          { start: "15:10", subject: "Современные мультимедийные СМИ (лек)", room: "ауд. 110" }
+        ],
+        2: [
+          { start: "09:45", subject: "Иностранный язык (пр)", room: "ауд. 108" },
+          { start: "11:30", subject: "Курс по выбору: Презентация медиапроектов", room: "ауд. 120" },
+          { start: "13:25", subject: "Курс по выбору: Визуализация проекта / Презентация медиапроектов", room: "ауд. 131 / 120" },
+          { start: "15:10", subject: "Журналистика и социальные сети (пр)", room: "ауд. 202" }
+        ],
+        3: [
+          { start: "09:45", subject: "Современный русский язык", room: "ауд. 129" },
+          { start: "11:30", subject: "Современные мультимедийные СМИ (лек)", room: "ауд. 110" }
+        ],
+        4: [
+          { start: "13:25", subject: "Основы компьютерной графики (лаб)", room: "ауд. 115" }
+        ],
+        5: [
+          { start: "09:45", subject: "Современный русский язык (лек)", room: "Вирт (по 3 апреля)" },
+          { start: "11:30", subject: "Экономика и финансовая грамотность (лек)", room: "Вирт (по 3 апреля)" }
+        ]
+      },
+      even: {
+        0: [
+          { start: "09:45", subject: "Философия (лек)", room: "ауд. 130" },
+          { start: "11:30", subject: "Философия (пр)", room: "ауд. 129" },
+          { start: "13:25", subject: "Элективные дисциплины по ФК и спорту", room: "" },
+          { start: "15:10", subject: "Курс по выбору: Визуализация проекта", room: "ауд. 119" }
+        ],
+        1: [
+          { start: "09:45", subject: "История искусства (пр)", room: "ауд. 108 / 110" },
+          { start: "11:30", subject: "Экономика и финансовая грамотность (пр)", room: "ауд. ЭКОНОМ 106.6 (корпус 5)" },
+          { start: "15:10", subject: "Современный русский язык", room: "ауд. 125" }
+        ],
+        2: [
+          { start: "11:30", subject: "Элективные дисциплины по ФК и спорту", room: "" },
+          { start: "13:25", subject: "Курс по выбору: Визуализация проекта / Презентация медиапроектов", room: "ауд. 131 / 120" },
+          { start: "15:10", subject: "Современные мультимедийные СМИ (лаб)", room: "ауд. 131" },
+          { start: "16:55", subject: "Журналистика и социальные сети (лек)", room: "ауд. 202" }
+        ],
+        3: [
+          { start: "11:30", subject: "Элективные дисциплины по ФК и спорту", room: "" },
+          { start: "13:25", subject: "Окно / пара в ауд. 205 (уточнить)", room: "ауд. 205" }
+        ],
+        4: [
+          { start: "11:30", subject: "Современные мультимедийные СМИ (лаб)", room: "ауд. 128" }
+        ],
+        5: [
+          { start: "09:45", subject: "Современный русский язык (лек)", room: "Вирт (по 3 апреля)" },
+          { start: "11:30", subject: "Экономика и финансовая грамотность (лек)", room: "Вирт (по 3 апреля)" }
+        ]
+      }
+    };
+
+function escapeHtml(str) {
+      return String(str);
+    }
+
+    const now = new Date();
+    const parts = SEMESTER_START.split("-").map(Number);
+    const startDate = new Date(parts[0], parts[1] - 1, parts[2]);
+    const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffDays = Math.floor((todayDate - startDate) / 86400000);
+    const weekNumber = diffDays >= 0 ? Math.floor(diffDays / 7) + 1 : 1;
+    const parity = weekNumber % 2 === 1 ? "odd" : "even";
+
+    const jsDay = now.getDay();
+    const dayIndex = jsDay === 0 ? 0 : jsDay - 1;
+
+    document.getElementById("dayTitle").textContent = DAY_NAMES[dayIndex];
+    document.getElementById("weekMeta").textContent =
+      (parity === "odd" ? "Нечётная" : "Чётная") + " · " + weekNumber + " нед.";
+
+    const dayList = (schedule[parity] && schedule[parity][dayIndex]) ? schedule[parity][dayIndex].slice() : [];
+    dayList.sort(function(a, b) {
+      return a.start.localeCompare(b.start);
+    });
+
+    const listEl = document.getElementById("list");
+    if (dayList.length === 0) {
+      listEl.innerHTML = '<div class="empty">На этот день пар нет</div>';
+    } else {
+      listEl.innerHTML = dayList.map(function(item) {
+        const subHtml = item.room ? '<div class="sub">' + escapeHtml(item.room) + '</div>' : "";
+        return (
+          '<div class="row">' +
+            '<div class="start-time">' + escapeHtml(item.start) + '</div>' +
+            '<div>' +
+              '<div class="subject">' + escapeHtml(item.subject) + '</div>' +
+              subHtml +
+            '</div>' +
+          '</div>'
+        );
+      }).join("");
+    }
+  </script>
+</body>
+</html>
